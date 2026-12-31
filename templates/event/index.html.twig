@@ -1,0 +1,88 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Agenda Familial{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">
+            <i class="bi bi-calendar-event text-primary me-2"></i>Agenda Familial
+        </h1>
+        <a href="{{ path('app_event_new') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Nouvel événement
+        </a>
+    </div>
+
+    {% set todayStr = 'now'|date('Y-m-d') %}
+    {% set todayTimestamp = todayStr|date('U') %}
+
+    <div class="row g-3">
+        {% for event in events %}
+            {% set eventDayStr = event.eventDate|date('Y-m-d') %}
+            {% set diffDays = ((eventDayStr|date('U') - todayTimestamp) / 86400)|round %}
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100 {{ diffDays < 0 ? 'opacity-75' : '' }}">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                            {{ event.category }}
+                        </span>
+
+                        {# Badge d'alerte dynamique selon la proximité de la date #}
+                        {% if diffDays == 0 %}
+                            <span class="badge bg-danger">Aujourd'hui !</span>
+                        {% elseif diffDays == 1 %}
+                            <span class="badge bg-warning text-dark">Demain</span>
+                        {% elseif diffDays > 1 and diffDays <= 7 %}
+                            <span class="badge bg-info text-dark">Dans {{ diffDays }} jours</span>
+                        {% elseif diffDays > 7 %}
+                            <span class="badge bg-success-subtle text-success">À venir</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Passé</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="card-body">
+                        <h5 class="card-title fw-bold mb-2">{{ event.title }}</h5>
+                        <p class="text-muted small mb-2">
+                            <i class="bi bi-clock me-1"></i>
+                            <strong>{{ event.eventDate|date('d/m/Y à H:i') }}</strong>
+                        </p>
+                        <p class="small mb-2">
+                            <i class="bi bi-person me-1 text-primary"></i>
+                            {% if event.family %}
+                                <strong>{{ event.family.firstname ~ ' ' ~ event.family.lastname }}</strong>
+                            {% else %}
+                                <span class="text-muted">Toute la famille</span>
+                            {% endif %}
+                        </p>
+                        {% if event.description %}
+                            <p class="card-text small text-muted bg-light p-2 rounded mb-0">
+                                {{ event.description }}
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <div class="card-footer bg-white py-2 d-flex justify-content-end gap-2">
+                        <a href="{{ path('app_event_show', {'id': event.id}) }}" class="btn btn-sm btn-outline-secondary" title="Voir">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        <a href="{{ path('app_event_edit', {'id': event.id}) }}" class="btn btn-sm btn-outline-primary" title="Modifier">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body text-center py-5 text-muted">
+                        <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
+                        Aucun événement prévu dans l'agenda familial.
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

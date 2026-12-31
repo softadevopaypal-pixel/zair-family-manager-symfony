@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Détails de la Mission{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h1 class="h4 mb-0">
+                    <i class="bi bi-briefcase text-primary me-2"></i>Détails de la mission
+                </h1>
+                <span class="badge bg-secondary">ID #{{ mission.id }}</span>
+            </div>
+
+            <div class="card-body p-4">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Mission</dt>
+                    <dd class="col-sm-8 fw-semibold">{{ mission.mission }}</dd>
+
+                    <dt class="col-sm-4 text-muted mt-2">Famille associée</dt>
+                    <dd class="col-sm-8 mt-2">
+                        {% if mission.family %}
+                            <a href="{{ path('app_family_show', {'id': mission.family.id}) }}" class="badge bg-primary-subtle text-primary border border-primary-subtle text-decoration-none">
+                                <i class="bi bi-person me-1"></i>{{ mission.family.lastname }}
+                            </a>
+                        {% else %}
+                            <span class="text-muted small">Non assignée</span>
+                        {% endif %}
+                    </dd>
+                </dl>
+            </div>
+
+            <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center">
+                <a href="{{ path('app_missions_index') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Retour à la liste
+                </a>
+                <div class="d-flex gap-2">
+                    <a href="{{ path('app_missions_edit', {'id': mission.id}) }}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-pencil me-1"></i> Modifier
+                    </a>
+                    {{ include('missions/_delete_form.html.twig') }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier la Famille{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h1 class="h4 mb-0">
+                    <i class="bi bi-pencil-square text-primary me-2"></i>Modifier la famille
+                </h1>
+                {{ include('family/_delete_form.html.twig') }}
+            </div>
+
+            <div class="card-body p-4">
+                {{ include('family/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
+            </div>
+
+            <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center">
+                <a href="{{ path('app_family_index') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Retour à la liste
+                </a>
+                <a href="{{ path('app_family_show', {'id': family.id}) }}" class="btn btn-outline-info btn-sm">
+                    <i class="bi bi-eye me-1"></i> Voir la fiche
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

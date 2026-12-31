@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier l'Événement{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h1 class="h4 mb-0">
+                    <i class="bi bi-pencil-square text-primary me-2"></i>Modifier l'événement
+                </h1>
+                {% if is_granted('ROLE_ADMIN') %}
+                    {{ include('event/_delete_form.html.twig') }}
+                {% endif %}
+            </div>
+            <div class="card-body p-4">
+                {{ include('event/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
+            </div>
+            <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center">
+                <a href="{{ path('app_event_index') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Retour à l'agenda
+                </a>
+                <a href="{{ path('app_event_show', {'id': event.id}) }}" class="btn btn-outline-info btn-sm">
+                    <i class="bi bi-eye me-1"></i> Voir la fiche
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

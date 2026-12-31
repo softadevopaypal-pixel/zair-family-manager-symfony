@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Liste Hizb Quran{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Suivi Hizb Quran</h1>
+        <a href="{{ path('app_hizb_quran_new') }}" class="btn btn-success">
+            <i class="bi bi-plus-lg me-1"></i> Nouveau Hizb
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Numéro Hizb</th>
+                        <th>Famille associée</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for hizb_quran in hizb_qurans %}
+                    <tr>
+                        <td><span class="text-muted">#{{ hizb_quran.id }}</span></td>
+                        <td style="min-width: 220px;">
+    {% set percent = ((hizb_quran.numberhizb / 60) * 100)|round %}
+    {% set color = percent == 100 ? 'bg-success' : (percent >= 50 ? 'bg-info' : 'bg-warning') %}
+
+    <div class="d-flex justify-content-between small mb-1">
+        <span class="fw-semibold">Hizb {{ hizb_quran.numberhizb }} / 60</span>
+        <span class="text-muted">{{ percent }}%</span>
+    </div>
+    <div class="progress" style="height: 10px;" role="progressbar" aria-valuenow="{{ hizb_quran.numberhizb }}" aria-valuemin="0" aria-valuemax="60">
+        <div class="progress-bar {{ color }}" style="width: {{ percent }}%"></div>
+    </div>
+</td>
+                        <td>
+                            {% if hizb_quran.family %}
+                                <span class="fw-semibold">{{ hizb_quran.family.lastname }}</span>
+                            {% else %}
+                                <span class="text-muted small">Non assignée</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ path('app_hizb_quran_show', {'id': hizb_quran.id}) }}" class="btn btn-sm btn-outline-secondary" title="Voir">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ path('app_hizb_quran_edit', {'id': hizb_quran.id}) }}" class="btn btn-sm btn-outline-primary" title="Modifier">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center py-4 text-muted">Aucun Hizb enregistré.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+ </div>
+{% endblock %}

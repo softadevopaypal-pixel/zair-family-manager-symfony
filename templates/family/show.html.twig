@@ -1,0 +1,79 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Détails de la Famille{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h1 class="h4 mb-0">
+                    <i class="bi bi-person-badge text-primary me-2"></i>{{ family.lastname }}
+                </h1>
+                <span class="badge bg-secondary">ID #{{ family.id }}</span>
+            </div>
+
+            <div class="card-body p-4">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Nom</dt>
+                    <dd class="col-sm-8 fw-semibold">{{ family.firstname }}</dd>
+
+                    {% if family.prenom is defined %}
+                        <dt class="col-sm-4 text-muted">Prénom</dt>
+                        <dd class="col-sm-8">{{ family.lastname }}</dd>
+                    {% endif %}
+
+                    {% if family.relation is defined %}
+                        <dt class="col-sm-4 text-muted">Relation</dt>
+                        <dd class="col-sm-8">{{ family.relation }}</dd>
+                    {% endif %}
+
+                    <dt class="col-sm-4 text-muted mt-2">Missions associées</dt>
+                    <dd class="col-sm-8 mt-2">
+                        {% for mission in family.missions %}
+                            <span class="badge bg-info text-dark me-1">{{ mission.mission }}</span>
+                        {% else %}
+                            <span class="text-muted small">Aucune mission</span>
+                        {% endfor %}
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted mt-3">Progression Coran</dt>
+<dd class="col-sm-8 mt-3">
+    {% for hizb in family.hizbQurans %}
+        {% set percent = ((hizb.numberhizb / 60) * 100)|round %}
+        {% set color = percent == 100 ? 'bg-success' : (percent >= 50 ? 'bg-info' : 'bg-warning') %}
+
+        <div class="mb-2">
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="fw-bold">Hizb {{ hizb.numberhizb }} sur 60</span>
+                <span class="badge {{ color }}">{{ percent }}% complété</span>
+            </div>
+            <div class="progress" style="height: 18px;" role="progressbar" aria-valuenow="{{ hizb.numberhizb }}" aria-valuemin="0" aria-valuemax="60">
+                <div class="progress-bar progress-bar-striped {{ color }}" style="width: {{ percent }}%">
+                    {{ percent }}%
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <span class="text-muted small">Aucun Hizb enregistré</span>
+    {% endfor %}
+</dd>
+
+                </dl>
+            </div>
+
+            <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center">
+                <a href="{{ path('app_family_index') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Retour à la liste
+                </a>
+                <div class="d-flex gap-2">
+                    <a href="{{ path('app_family_edit', {'id': family.id}) }}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-pencil me-1"></i> Modifier
+                    </a>
+                    {{ include('family/_delete_form.html.twig') }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+       <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}MonEspace - Gestion & Budget DH{% endblock %}</title>
+
+        {# Charge automatiquement Bootstrap CSS + JS via Symfony AssetMapper #}
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body class="bg-light">
+
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
+            <div class="container">
+                <a class="navbar-brand fw-bold" href="{{ path('app_dashboard') }}">
+                    MonEspace
+                </a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        
+                        {# 1. Tableau de bord #}
+                        <li class="nav-item">
+                            <a class="nav-link {{ app.current_route == 'app_dashboard' ? 'active fw-semibold' : '' }}" 
+                               href="{{ path('app_dashboard') }}">
+                                Tableau de bord
+                            </a>
+                        </li>
+
+                        {# 2. Pôle Achats & Budget (DH) #}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle {{ app.current_route starts with 'app_shopping' or app.current_route starts with 'app_expense' ? 'active fw-semibold' : '' }}" 
+                               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Achats & Dépenses
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li>
+                                    <a class="dropdown-item {{ app.current_route starts with 'app_shopping' ? 'active' : '' }}" 
+                                       href="{{ path('app_shopping_index') }}">
+                                        Liste de courses (Panier)
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item {{ app.current_route starts with 'app_expense' ? 'active' : '' }}" 
+                                       href="{{ path('app_expense_index') }}">
+                                        Mes Dépenses (DH)
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+
+                        {# 3. Missions (avec un 's' selon votre router) #}
+                        <li class="nav-item">
+                            <a class="nav-link {{ app.current_route starts with 'app_missions' ? 'active fw-semibold' : '' }}" 
+                               href="{{ path('app_missions_index') }}">
+                                Missions
+                            </a>
+                        </li>
+
+                        {# 4. Famille & Événements #}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle {{ app.current_route starts with 'app_family' or app.current_route starts with 'app_event' ? 'active fw-semibold' : '' }}" 
+                               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Famille
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li>
+                                    <a class="dropdown-item {{ app.current_route starts with 'app_family' ? 'active' : '' }}" 
+                                       href="{{ path('app_family_index') }}">
+                                        Membres de la famille
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item {{ app.current_route starts with 'app_event' ? 'active' : '' }}" 
+                                       href="{{ path('app_event_index') }}">
+                                        Événements
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+
+                        {# 5. Hizb Quran #}
+                        <li class="nav-item">
+                            <a class="nav-link {{ app.current_route starts with 'app_hizb_quran' ? 'active fw-semibold' : '' }}" 
+                               href="{{ path('app_hizb_quran_index') }}">
+                                Hizb Quran
+                            </a>
+                        </li>
+
+                        {# 6. Administration Utilisateurs (visible uniquement pour ROLE_ADMIN) #}
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <li class="nav-item">
+                                <a class="nav-link {{ app.current_route starts with 'app_user' ? 'active fw-semibold' : '' }}" 
+                                   href="{{ path('app_user_index') }}">
+                                    Utilisateurs
+                                </a>
+                            </li>
+                        {% endif %}
+
+                    </ul>
+
+                    {# Menu utilisateur à droite #}
+                    <ul class="navbar-nav ms-auto">
+                        {% if app.user %}
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    {{ app.user.userIdentifier }}
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" href="{{ path('app_profile') }}">
+                                            Mon profil
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a class="dropdown-item text-danger" href="{{ path('app_logout') }}">
+                                            Déconnexion
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                        {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ path('app_login') }}">Connexion</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ path('app_register') }}">Inscription</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <main>
+            {% block body %}{% endblock %}
+        </main>
+
+         
+        
+    </body>
+</html>

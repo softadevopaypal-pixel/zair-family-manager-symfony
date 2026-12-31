@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #333; }
+        h1 { color: #0d6efd; border-bottom: 2px solid #0d6efd; padding-bottom: 8px; }
+        .summary { background: #f8f9fa; padding: 12px; margin-bottom: 20px; border-left: 4px solid #dc3545; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #dee2e6; padding: 8px; text-align: left; }
+        th { background-color: #e9ecef; }
+        .amount { text-align: right; font-weight: bold; color: #dc3545; }
+    </style>
+</head>
+<body>
+    <h1>Bilan des Dépenses Familiales</h1>
+    <div class="summary">
+        <strong>Période :</strong> {{ selectedMonth ? selectedMonth : 'Toutes les périodes' }}<br>
+        <strong>Total des dépenses :</strong> {{ totalAmount|number_format(2, ',', ' ') }} DH
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Libellé</th>
+                <th>Catégorie</th>
+                <th>Membre</th>
+                <th style="text-align: right;">Montant</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for expense in expenses %}
+                <tr>
+                    <td>{{ expense.spentAt ? expense.spentAt|date('d/m/Y') : '-' }}</td>
+                    <td>{{ expense.title }}</td>
+                    <td>{{ expense.category }}</td>
+                    <td>{{ expense.family ? expense.family.firstname ~ ' ' ~ expense.family.lastname : '-' }}</td>
+                    <td class="amount">{{ expense.amount|number_format(2, ',', ' ') }} DH</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5">Aucune dépense sur cette période.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>

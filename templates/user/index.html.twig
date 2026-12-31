@@ -1,0 +1,89 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Gestion des Utilisateurs - Gestion Familles{% endblock %}
+
+{% block body %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">
+            <i class="bi bi-people-fill text-primary me-2"></i>Gestion des Utilisateurs
+        </h1>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-6">
+            {{ users|length }} compte(s)
+        </span>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Email</th>
+                        <th>Rôle actuel</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for user in users %}
+                    {% set isAdmin = 'ROLE_ADMIN' in user.roles %}
+                    {% set isCurrentUser = (app.user and app.user.id == user.id) %}
+
+                    <tr>
+                        <td><span class="text-muted">#{{ user.id }}</span></td>
+                        <td class="fw-semibold">
+                            {{ user.email }}
+                            {% if isCurrentUser %}
+                                <span class="badge bg-info text-dark ms-1">Vous</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if isAdmin %}
+                                <span class="badge bg-danger">
+                                    <i class="bi bi-shield-fill-check me-1"></i>Administrateur (Parent)
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">
+                                    <i class="bi bi-person me-1"></i>Membre (ROLE_USER)
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if not isCurrentUser %}
+                                <div class="d-inline-flex gap-2">
+                                    {# Bouton Promouvoir / Rétrograder #}
+                                    <form method="post" action="{{ path('app_user_toggle_admin', {'id': user.id}) }}" class="m-0">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('toggle_admin' ~ user.id) }}">
+                                        {% if isAdmin %}
+                                            <button type="submit" class="btn btn-sm btn-outline-warning" title="Retirer les droits Admin">
+                                                <i class="bi bi-arrow-down-circle me-1"></i> Rétrograder
+                                            </button>
+                                        {% else %}
+                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Nommer Administrateur">
+                                                <i class="bi bi-arrow-up-circle me-1"></i> Nommer Admin
+                                            </button>
+                                        {% endif %}
+                                    </form>
+
+                                    {# Bouton Supprimer le compte #}
+                                    <form method="post" action="{{ path('app_user_delete', {'id': user.id}) }}" class="m-0" onsubmit="return confirm('Voulez-vous vraiment supprimer le compte {{ user.email }} ?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete_user' ~ user.id) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer l'utilisateur">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            {% else %}
+                                <span class="text-muted small fst-italic">Compte actuel</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center py-4 text-muted">Aucun utilisateur enregistré.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

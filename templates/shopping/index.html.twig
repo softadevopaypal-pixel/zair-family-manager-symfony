@@ -1,0 +1,273 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ma Liste de Courses{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    {# En-tête et bouton d'action global #}
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h1 class="h3 mb-0">🛒 Liste de Courses</h1>
+            <small class="text-muted">Cochez vos articles en magasin puis convertissez le panier en dépense.</small>
+        </div>
+        
+        <button type="button" 
+                id="btnOpenConvertModal" 
+                class="btn btn-success shadow-sm" 
+                data-bs-toggle="modal" 
+                data-bs-target="#convertCartModal" 
+                disabled>
+            <i class="bi bi-cash-coin me-1"></i>
+            Convertir le panier (<span id="selectedCount">0</span>) — <span id="selectedTotal">0.00</span> DH
+        </button>
+    </div>
+
+    {# Messages Flash #}
+    {% for label, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+            </div>
+        {% endfor %}
+    {% endfor %}
+
+    {# 1. Barre d'ajout rapide #}
+    <div class="card shadow-sm mb-4 border-0 bg-light">
+        <div class="card-body">
+            <form action="{{ path('app_shopping_add') }}" method="POST" class="row g-2 align-items-center">
+                <input type="hidden" name="_token" value="{{ csrf_token('shopping_add') }}">
+                
+                <div class="col-12 col-md-5">
+                    <input type="text" name="name" class="form-control" placeholder="Nom de l'article (ex: Lait, Huile d'olive...)" required autofocus>
+                </div>
+                
+                <div class="col-6 col-md-2">
+                    <input type="number" name="quantity" class="form-control" value="1" min="1" placeholder="Qté" required>
+                </div>
+                
+                <div class="col-6 col-md-3">
+                    <div class="input-group">
+                        <input type="number" step="0.01" name="estimatedPrice" class="form-control" placeholder="Prix estimé">
+                        <span class="input-group-text">DH</span>
+                    </div>
+                </div>
+                
+                <div class="col-12 col-md-2 d-grid">
+                    <button type="submit" class="btn btn-primary">
+                        + Ajouter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {# 2. Liste des articles avec cases à cocher #}
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 45px;" class="text-center">
+                            <input class="form-check-input" type="checkbox" id="selectAllCheckbox" title="Tout sélectionner">
+                        </th>
+                        <th>Article</th>
+                        <th class="text-center">Quantité</th>
+                        <th class="text-end">Prix Unitaire Est.</th>
+                        <th class="text-end">Sous-total Est.</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    {% set subtotal = (item.estimatedPrice ?? 0) * item.quantity %}
+                    <tr class="{{ item.isPurchased ? 'table-secondary text-muted' : '' }}">
+                        <td class="text-center">
+                            {% if not item.isPurchased %}
+                                <input class="form-check-input item-checkbox" 
+                                       type="checkbox" 
+                                       value="{{ item.id }}"
+                                       data-name="{{ item.name }}"
+                                       data-subtotal="{{ subtotal }}">
+                            {% else %}
+                                <span class="badge bg-success">✓</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="{{ item.isPurchased ? 'text-decoration-line-through' : 'fw-medium' }}">
+                                {{ item.name }}
+                            </span>
+                        </td>
+                        <td class="text-center">{{ item.quantity }}</td>
+                        <td class="text-end">
+                            {{ item.estimatedPrice ? item.estimatedPrice|number_format(2, '.', ' ') ~ ' DH' : '-' }}
+                        </td>
+                        <td class="text-end fw-semibold">
+                            {{ subtotal > 0 ? subtotal|number_format(2, '.', ' ') ~ ' DH' : '-' }}
+                        </td>
+                        <td class="text-end">
+                            <form action="{{ path('app_shopping_delete', {'id': item.id}) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer cet article ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ item.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                    &times;
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            Votre liste de courses est vide. Utilisez la barre ci-dessus pour ajouter un article.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{# 3. Fenêtre Modale de conversion du panier en dépense (DH) #}
+<div class="modal fade" id="convertCartModal" tabindex="-1" aria-labelledby="convertCartModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form action="{{ path('app_shopping_convert_cart') }}" method="POST" id="convertCartForm">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="convertCartModalLabel">Convertir le panier en dépense</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                
+                <div class="modal-body">
+                    <input type="hidden" name="_token" value="{{ csrf_token('shopping_convert_cart') }}">
+                    {# Conteneur dynamique pour les IDs des articles cochés #}
+                    <div id="hiddenItemsContainer"></div>
+
+                    <div class="alert alert-info py-2 small mb-3">
+                        <strong id="modalItemCount">0</strong> article(s) sélectionné(s) seront marqués comme achetés.
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="expenseTitle" class="form-label">Libellé de la dépense</label>
+                        <input type="text" class="form-control" id="expenseTitle" name="title" value="Courses supermarché" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="expenseAmount" class="form-label">Montant total payé (DH)</label>
+                        <div class="input-group">
+                            <input type="number" step="0.01" class="form-control fw-bold" id="expenseAmount" name="amount" required>
+                            <span class="input-group-text">DH</span>
+                        </div>
+                        <div class="form-text">Pré-rempli avec le total estimé. Modifiez si le ticket de caisse diffère.</div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-3">
+                            <label for="expenseCategory" class="form-label">Catégorie</label>
+                            <select class="form-select" id="expenseCategory" name="category" required>
+                                <option value="alimentation" selected>Alimentation & Courses</option>
+                                <option value="maison">Maison & Entretien</option>
+                                <option value="hygiene">Hygiène & Santé</option>
+                                <option value="autre">Autre</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="expenseDate" class="form-label">Date d'achat</label>
+                            <input type="date" class="form-control" id="expenseDate" name="date" value="{{ 'now'|date('Y-m-d') }}" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-success">Enregistrer la dépense</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const selectAll = document.getElementById('selectAllCheckbox');
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            const btnConvert = document.getElementById('btnOpenConvertModal');
+            
+            const selectedCountSpan = document.getElementById('selectedCount');
+            const selectedTotalSpan = document.getElementById('selectedTotal');
+
+            const convertModal = document.getElementById('convertCartModal');
+            const hiddenContainer = document.getElementById('hiddenItemsContainer');
+            const modalItemCount = document.getElementById('modalItemCount');
+            const expenseAmountInput = document.getElementById('expenseAmount');
+            const expenseTitleInput = document.getElementById('expenseTitle');
+
+            function updateCartSummary() {
+                let count = 0;
+                let total = 0;
+
+                checkboxes.forEach(function (cb) {
+                    if (cb.checked) {
+                        count++;
+                        total += parseFloat(cb.dataset.subtotal || 0);
+                    }
+                });
+
+                selectedCountSpan.textContent = count;
+                selectedTotalSpan.textContent = total.toFixed(2);
+                btnConvert.disabled = (count === 0);
+            }
+
+            if (selectAll) {
+                selectAll.addEventListener('change', function () {
+                    checkboxes.forEach(function (cb) {
+                        cb.checked = selectAll.checked;
+                    });
+                    updateCartSummary();
+                });
+            }
+
+            checkboxes.forEach(function (cb) {
+                cb.addEventListener('change', function () {
+                    if (!this.checked && selectAll) {
+                        selectAll.checked = false;
+                    }
+                    updateCartSummary();
+                });
+            });
+
+            if (convertModal) {
+                convertModal.addEventListener('show.bs.modal', function () {
+                    hiddenContainer.innerHTML = '';
+                    let total = 0;
+                    let names = [];
+
+                    checkboxes.forEach(function (cb) {
+                        if (cb.checked) {
+                            total += parseFloat(cb.dataset.subtotal || 0);
+                            names.push(cb.dataset.name);
+
+                            const input = document.createElement('input');
+                            input.type = 'hidden';
+                            input.name = 'items[]';
+                            input.value = cb.value;
+                            hiddenContainer.appendChild(input);
+                        }
+                    });
+
+                    modalItemCount.textContent = names.length;
+                    expenseAmountInput.value = total > 0 ? total.toFixed(2) : '';
+
+                    if (names.length === 1) {
+                        expenseTitleInput.value = names[0];
+                    } else {
+                        expenseTitleInput.value = 'Courses (' + names.length + ' articles)';
+                    }
+                });
+            }
+        });
+    </script>
+{% endblock %}

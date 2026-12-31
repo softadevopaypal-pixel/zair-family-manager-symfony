@@ -1,0 +1,329 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Liste des Familles{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    {# Calcul automatique des statistiques globales #}
+    {% set total_members = families|length %}
+    {% set total_missions = 0 %}
+    {% set total_hizb = 0 %}
+    {% set hizb_count = 0 %}
+    {% set total_expenses = 0 %}
+
+    {% for family in families %}
+        {% set total_missions = total_missions + family.missions|length %}
+        {% for hizb in family.hizbQurans %}
+            {% set total_hizb = total_hizb + hizb.numberhizb %}
+            {% set hizb_count = hizb_count + 1 %}
+        {% endfor %}
+        {% if family.expenses is defined %}
+            {% for expense in family.expenses %}
+                {% set total_expenses = total_expenses + expense.amount %}
+            {% endfor %}
+        {% endif %}
+    {% endfor %}
+
+
+
+
+
+    {% set avg_hizb = hizb_count > 0 ? (total_hizb / hizb_count)|round(1) : 0 %}
+
+    {# 1. TABLEAU DE BORD (4 CARTES STATISTIQUES) #}
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-3 me-3">
+                        <i class="bi bi-people-fill fs-3"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Membres</div>
+                        <div class="h3 fw-bold mb-0">{{ total_members }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="bg-info bg-opacity-10 text-info rounded-3 p-3 me-3">
+                        <i class="bi bi-briefcase-fill fs-3"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Missions</div>
+                        <div class="h3 fw-bold mb-0">{{ total_missions }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="bg-success bg-opacity-10 text-success rounded-3 p-3 me-3">
+                        <i class="bi bi-book-half fs-3"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Moyenne Hizb</div>
+                        <div class="h3 fw-bold mb-0">{{ avg_hizb }} <span class="fs-6 text-muted fw-normal">/ 60</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <a href="{{ path('app_expense_index') }}" class="text-decoration-none">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="bg-danger bg-opacity-10 text-danger rounded-3 p-3 me-3">
+                            <i class="bi bi-wallet2 fs-3"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small">Dépenses</div>
+                            <div class="h4 fw-bold text-danger mb-0">{{ total_expenses|number_format(0, ',', ' ') }} <span class="fs-6 fw-normal">DH</span></div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+
+
+    {# Graphique Chart.js : Comparaison Hizb Quran par membre #}
+    {% set memberNames = [] %}
+    {% set memberHizbs = [] %}
+    {% for family in families %}
+        {% set hizbVal = family.hizbQurans|length > 0 ? family.hizbQurans|first.numberhizb : 0 %}
+        {% set memberNames = memberNames|merge([family.firstname ~ ' ' ~ family.lastname]) %}
+        {% set memberHizbs = memberHizbs|merge([hizbVal]) %}
+    {% endfor %}
+
+    {% if memberNames|length > 0 %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">
+            <i class="bi bi-bar-chart-fill text-success me-2"></i>Comparaison de l'avancement Coran (sur 60 Hizb)
+        </div>
+        <div class="card-body" style="height: 220px;">
+            <canvas id="hizbComparisonChart"></canvas>
+        </div>
+    </div>
+
+            <script type="module">
+        import { Chart as ChartJS, registerables } from 'chart.js';
+        ChartJS.register(...registerables);
+
+        const hizbCtx = document.getElementById('hizbComparisonChart');
+        if (hizbCtx) {
+            const existingChart = ChartJS.getChart(hizbCtx);
+            if (existingChart) existingChart.destroy();
+
+            new ChartJS(hizbCtx, {
+                type: 'bar',
+                data: {
+                    labels: {{ memberNames|json_encode|raw }},
+                    datasets: [{
+                        label: 'Hizb complétés',
+                        data: {{ memberHizbs|json_encode|raw }},
+                        backgroundColor: '#198754',
+                        borderRadius: 6,
+                        maxBarThickness: 50
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 60 }
+                    }
+                }
+            });
+        }
+    </script>
+
+
+    {% endif %}
+
+
+
+    {# BANNIÈRE DES ÉVÉNEMENTS DES 7 PROCHAINS JOURS #}
+    {% if upcomingEvents is defined and upcomingEvents|length > 0 %}
+        {% set todayTimestamp = 'now'|date('Y-m-d')|date('U') %}
+
+        <div class="card border-0 shadow-sm mb-4 border-start border-warning border-4">
+            <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-dark">
+                    <i class="bi bi-bell-fill text-warning me-2"></i>Événements à venir (7 prochains jours)
+                </span>
+                <a href="{{ path('app_event_index') }}" class="btn btn-sm btn-link text-decoration-none p-0">
+                    Voir tout l'agenda <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="card-body py-2">
+                <div class="row g-2">
+                    {% for event in upcomingEvents %}
+                        {% set diffDays = ((event.eventDate|date('Y-m-d')|date('U') - todayTimestamp) / 86400)|round %}
+
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-2 rounded bg-light d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold small">{{ event.title }}</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">
+                                        <i class="bi bi-clock me-1"></i>{{ event.eventDate|date('d/m à H:i') }}
+                                        {% if event.family %}
+                                            • <strong>{{ event.family.firstname }}</strong>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                {% if diffDays == 0 %}
+                                    <span class="badge bg-danger">Aujourd'hui</span>
+                                {% elseif diffDays == 1 %}
+                                    <span class="badge bg-warning text-dark">Demain</span>
+                                {% else %}
+                                    <span class="badge bg-info text-dark">J-{{ diffDays }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+
+
+
+
+    {# 2. EN-TÊTE + BARRE DE RECHERCHE #}
+    <div class="row g-2 align-items-center mb-3">
+        <div class="col-md-5">
+            <h1 class="h3 mb-0">Liste des Familles</h1>
+        </div>
+        <div class="col-md-4">
+            <div class="input-group shadow-sm">
+                <span class="input-group-text bg-white border-end-0">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text" id="familySearchInput" class="form-control border-start-0" placeholder="Rechercher par nom ou mission...">
+            </div>
+        </div>
+        <div class="col-md-3 text-md-end">
+            <a href="{{ path('app_family_new') }}" class="btn btn-primary w-100 w-md-auto">
+                <i class="bi bi-plus-lg me-1"></i> Nouvelle famille
+            </a>
+        </div>
+    </div>
+
+    {# 3. TABLEAU DES MEMBRES #}
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0" id="familyTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom</th>
+                        {% if families|first.prenom is defined %}<th>Prénom</th>{% endif %}
+                        {% if families|first.relation is defined %}<th>Relation</th>{% endif %}
+                        <th>Missions & Statuts</th>
+                        <th>Hizb Quran</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for family in families %}
+                    <tr class="family-row">
+                        <td><span class="text-muted">#{{ family.id }}</span></td>
+                        <td class="fw-semibold">{{ family.firstname }}</td>
+                        {% if family.prenom is defined %}<td>{{ family.lastname }}</td>{% endif %}
+                        {% if family.relation is defined %}<td>{{ family.relation }}</td>{% endif %}
+                        <td>
+                            {% for mission in family.missions %}
+                                {% set currentStatus = mission.status|default('À faire') %}
+                                {% set badgeClass = currentStatus == 'Terminée' ? 'bg-success' : (currentStatus == 'En cours' ? 'bg-warning text-dark' : 'bg-secondary') %}
+
+                                <div class="d-flex align-items-center gap-1 mb-1">
+                                    <span class="badge {{ badgeClass }} {{ currentStatus == 'Terminée' ? 'text-decoration-line-through' : '' }}">
+                                        {{ mission.mission }} ({{ currentStatus }})
+                                    </span>
+
+                                    {# Bouton rapide pour terminer la mission #}
+                                    {% if currentStatus != 'Terminée' %}
+                                        <form method="post" action="{{ path('app_missions_complete', {'id': mission.id}) }}" class="m-0">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ mission.id) }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-success py-0 px-1" title="Marquer comme terminée">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <span class="text-muted small">Aucune</span>
+                            {% endfor %}
+                        </td>
+                        <td style="min-width: 240px;">
+                            {% for hizb in family.hizbQurans %}
+                                {% set percent = ((hizb.numberhizb / 60) * 100)|round %}
+                                {% set color = percent == 100 ? 'bg-success' : (percent >= 50 ? 'bg-info' : 'bg-warning') %}
+
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between small mb-1">
+                                            <span class="fw-semibold">Hizb {{ hizb.numberhizb }} / 60</span>
+                                            <span class="text-muted">{{ percent }}%</span>
+                                        </div>
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar {{ color }}" style="width: {{ percent }}%"></div>
+                                        </div>
+                                    </div>
+
+                                    {# Bouton rapide +1 Hizb #}
+                                    {% if hizb.numberhizb < 60 %}
+                                        <form method="post" action="{{ path('app_hizb_quran_increment', {'id': hizb.id}) }}" class="m-0">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('increment' ~ hizb.id) }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2 fw-bold" title="Ajouter 1 Hizb">
+                                                +1
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <span class="text-muted small">Aucun Hizb</span>
+                            {% endfor %}
+                        </td>
+                                     <td class="text-end">
+                            <a href="{{ path('app_family_show', {'id': family.id}) }}" class="btn btn-sm btn-outline-secondary" title="Voir">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ path('app_family_edit', {'id': family.id}) }}" class="btn btn-sm btn-outline-primary" title="Modifier">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">Aucune famille enregistrée.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('familySearchInput').addEventListener('input', function () {
+            const query = this.value.toLowerCase().trim();
+            const rows = document.querySelectorAll('#familyTable tbody tr.family-row');
+
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(query) ? '' : 'none';
+            });
+        });
+    </script>
+</div>
+{% endblock %}
+

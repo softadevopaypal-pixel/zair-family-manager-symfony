@@ -1,0 +1,154 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tableau de bord - MonEspace{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    {# En-tête #}
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h1 class="h3 mb-0">Tableau de bord</h1>
+            <small class="text-muted">Vue d'ensemble de vos finances (DH) et activités — Mois {{ currentMonthName }}</small>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{{ path('app_shopping_index') }}" class="btn btn-outline-success">
+                + Liste de courses
+            </a>
+            <a href="{{ path('app_expense_new') }}" class="btn btn-primary">
+                + Nouvelle dépense
+            </a>
+        </div>
+    </div>
+
+    {# 1. Cartes principales (KPIs en DH) #}
+    <div class="row g-3 mb-4">
+        {# Solde restant du mois #}
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card shadow-sm border-0 h-100 {{ remainingBalance >= 0 ? 'border-start border-success border-4' : 'border-start border-danger border-4' }}">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-semibold">Solde restant (Mois)</div>
+                    <div class="fs-4 fw-bold mt-1 {{ remainingBalance >= 0 ? 'text-success' : 'text-danger' }}">
+                        {{ remainingBalance|number_format(2, '.', ' ') }} DH
+                    </div>
+                    <small class="text-muted">Sur budget de {{ monthlyBudget|number_format(0, '.', ' ') }} DH</small>
+                </div>
+            </div>
+        </div>
+
+        {# Dépenses du mois #}
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card shadow-sm border-0 h-100 border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-semibold">Dépenses du mois</div>
+                    <div class="fs-4 fw-bold mt-1 text-dark">
+                        {{ totalExpensesMonth|number_format(2, '.', ' ') }} DH
+                    </div>
+                    {% set percentUsed = monthlyBudget > 0 ? ((totalExpensesMonth / monthlyBudget) * 100)|round : 0 %}
+                    <small class="text-muted">{{ percentUsed }}% du budget mensuel utilisé</small>
+                </div>
+            </div>
+        </div>
+
+        {# Panier / Liste de courses en attente #}
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card shadow-sm border-0 h-100 border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-semibold">Courses à acheter</div>
+                    <div class="fs-4 fw-bold mt-1 text-dark">
+                        {{ estimatedShoppingTotal|number_format(2, '.', ' ') }} DH
+                    </div>
+                    <small class="text-muted">
+                        <a href="{{ path('app_shopping_index') }}" class="text-decoration-none">
+                            {{ pendingShoppingCount }} article(s) en attente &rarr;
+                        </a>
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        {# Activités & Spiritualité #}
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card shadow-sm border-0 h-100 border-start border-info border-4">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-semibold">Missions & Suivi</div>
+                    <div class="fs-4 fw-bold mt-1 text-dark">
+                        {{ missionsCount }} mission(s)
+                    </div>
+                    <small class="text-muted">
+                        <a href="{{ path('app_hizb_quran_index') }}" class="text-decoration-none">
+                            Voir suivi Hizb Quran ({{ hizbs|length }}) &rarr;
+                        </a>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# 2. Répartition par catégorie & Dernières dépenses #}
+    <div class="row g-4">
+        {# Colonne gauche : Répartition par catégorie avec barres de progression #}
+        <div class="col-12 col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">
+                    Répartition des dépenses par catégorie
+                </div>
+                <div class="card-body">
+                    {% if expensesByCategory is not empty and totalExpensesAll > 0 %}
+                        {% for category, amount in expensesByCategory %}
+                            {% set catPercent = ((amount / totalExpensesAll) * 100)|round(1) %}
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="fw-medium">{{ category }}</span>
+                                    <span><strong>{{ amount|number_format(2, '.', ' ') }} DH</strong> ({{ catPercent }}%)</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ catPercent }}%;" aria-valuenow="{{ catPercent }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center my-4">Aucune donnée de dépense disponible.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {# Colonne droite : 5 dernières dépenses #}
+        <div class="col-12 col-lg-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Dernières dépenses enregistrées</span>
+                    <a href="{{ path('app_expense_index') }}" class="btn btn-sm btn-outline-secondary">Tout voir</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Libellé</th>
+                                <th>Catégorie</th>
+                                <th class="text-end">Montant</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in recentExpenses %}
+                                <tr>
+                                    <td class="small text-muted">{{ expense.date ? expense.date|date('d/m/Y') : '-' }}</td>
+                                    <td class="fw-medium">{{ expense.title }}</td>
+                                    <td><span class="badge bg-secondary">{{ expense.category|capitalize }}</span></td>
+                                    <td class="text-end fw-bold">{{ expense.amount|number_format(2, '.', ' ') }} DH</td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">Aucune dépense récente.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
